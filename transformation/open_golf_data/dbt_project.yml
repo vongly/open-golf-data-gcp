@@ -1,0 +1,49 @@
+
+name: open_golf_data
+version: '1.0.0'
+config-version: 2
+
+profile: open_golf_data
+  
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+on-run-start:
+
+quoting:
+  database: false
+  schema: true
+  identifier: true
+
+models:
+  open_golf_data:
+    +materialized: table
+    +post-hook:
+      - |
+        {% if target.name == 'prod' %}
+          COPY (SELECT * FROM {{ this }})
+          TO '{{ env_var('GCS_DATA_MODELS_PROD_BUCKET_URL') }}/{{ this.schema }}/{{ this.name }}/{{ this.name }}.csv'
+          (FORMAT CSV, HEADER, OVERWRITE);
+
+          COPY (SELECT * FROM {{ this }})
+          TO '{{ env_var('GCS_DATA_MODELS_PROD_BUCKET_URL') }}/{{ this.schema }}/{{ this.name }}/{{ this.name }}.parquet'
+          (FORMAT PARQUET, OVERWRITE);
+        {% else %}
+          COPY (SELECT * FROM {{ this }})
+          TO '{{ env_var('GCS_DATA_MODELS_DEV_BUCKET_URL') }}/{{ this.schema }}/{{ this.name }}/{{ this.name }}.csv'
+          (FORMAT CSV, HEADER, OVERWRITE);
+
+          COPY (SELECT * FROM {{ this }})
+          TO '{{ env_var('GCS_DATA_MODELS_DEV_BUCKET_URL') }}/{{ this.schema }}/{{ this.name }}/{{ this.name }}.parquet'
+          (FORMAT PARQUET, OVERWRITE);
+        {% endif %}
+    course_details:
+      +schema: courses

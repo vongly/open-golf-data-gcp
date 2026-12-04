@@ -1,0 +1,66 @@
+.pytest_cache/
+*.sqlite
+
+# UV cache
+.uv_cache/
+
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pkl
+*.egg-info/
+*.egg
+.eggs/
+
+*/env.py
+**/env.py
+*.env
+*.venv
+.ipynb_checkpoints/
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+output
+*.duckdb
+custom/
+test/
+
+.dlt/*
+objects.txt
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+secrets.toml
+
+# Python tooling
+.venv/
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# dbt artifacts
+target/
+dbt_packages/
+dbt_modules/
+logs/
+
+# Local database files
+*.duckdb.wal
+*.duckdb.tmp
+*.sqlite-wal
+
+**/.dlt/secrets.toml
+*.json

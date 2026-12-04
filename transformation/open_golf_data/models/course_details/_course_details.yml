@@ -1,0 +1,35 @@
+version: 2
+
+sources:
+  - name: course_details_raw
+    schema: "{{ env_var('OPEN_GOLF_RAW_SCHEMA') }}"
+    config:
+      meta:
+        external_location: "{{ env_var('GCS_PIPELINE_STAGING_BUCKET_URL') }}/{{ env_var('OPEN_GOLF_RAW_SCHEMA') }}/open_golf_course_details_to_gcs/{identifier}/*.parquet"
+    tables:
+      - name: course_details
+        identifier: open_golf_course_details
+      - name: facilities
+        identifier: open_golf_course_details__facilities
+      - name: facilities_emails
+        identifier: open_golf_course_details__facilities__emails
+      - name: facilities_web_amenities
+        identifier: open_golf_course_details__facilities___web__amenities
+      - name: official_links
+        identifier: usawfl_official_link__c
+      - name: climate_monthly
+        identifier: open_golf_course_details__climate__monthly
+      - name: climate_best_months
+        identifier: open_golf_course_details__climate__best_months 
+      - name: holes_data
+        identifier: open_golf_course_details__holes_data 
+      - name: holes_data_hazards
+        identifier: open_golf_course_details__holes_data__hazards 
+      - name: insight_tags
+        identifier: open_golf_course_details__insights__tags 
+      - name: nearby_hotels
+        identifier: open_golf_course_details__nearby__hotels 
+      - name: nearby_restaurants
+        identifier: open_golf_course_details__nearby__restaurants 
+      - name: nearby_other
+        identifier: open_golf_course_details__nearby__other 

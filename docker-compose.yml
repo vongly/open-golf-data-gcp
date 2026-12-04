@@ -1,0 +1,49 @@
+services:
+  ingestion:
+    image: open-golf-data:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      STATES: "${STATES:-CO MO}"
+    working_dir: /app/ingestion
+    command:
+      - sh
+      - -c
+      - 'set -f; set -- $$STATES; exec python main.py --states "$$@"'
+    volumes:
+      - dlt_state:/var/dlt/pipelines
+      - ./ingestion/.dlt/secrets.toml:/app/ingestion/.dlt/secrets.toml:ro
+    restart: "no"
+
+  transform:
+    image: open-golf-data:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    working_dir: /app/transformation/open_golf_data
+    command:
+      - dbt
+      - build
+      - --project-dir
+      - /app/transformation/open_golf_data
+      - --profiles-dir
+      - /app/transformation/open_golf_data
+      - --target
+      - ${DBT_TARGET:-prod}
+    environment:
+      GCS_DATA_MODELS_DEV_PRIVATE_KEY_PATH: /run/secrets/gcs-services-key.json
+      GCS_DATA_MODELS_PROD_PRIVATE_KEY_PATH: /run/secrets/gcs-services-key.json
+    volumes:
+      - ./gcs-services-key.json:/run/secrets/gcs-services-key.json:ro
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  dlt_state:

@@ -1,0 +1,22 @@
+open_golf_data:
+  target: prod
+  outputs:
+    dev:
+      type: duckdb
+      path: ':memory:'
+      extensions:
+        - parquet
+      filesystems:
+        - fs: gcs
+          token: "{{ env_var('GCS_DATA_MODELS_DEV_PRIVATE_KEY_PATH') }}"
+          project: "{{ env_var('GCS_DATA_MODELS_DEV_PROJECT_ID') }}"
+
+    prod:
+      type: duckdb
+      path: ':memory:'
+      extensions:
+        - parquet
+      filesystems:
+        - fs: gcs
+          token: "{{ env_var('GCS_DATA_MODELS_PROD_PRIVATE_KEY_PATH') }}"
+          project: "{{ env_var('GCS_DATA_MODELS_PROD_PROJECT_ID') }}"
