@@ -12,7 +12,7 @@ services:
     command:
       - sh
       - -c
-      - 'set -f; set -- $$STATES; exec python main.py --states "$$@"'
+      - 'set -f; set -- $$STATES; exec python run_course_details.py --states "$$@" --test "$$TEST"'
     volumes:
       - dlt_state:/var/dlt/pipelines
       - ./ingestion/.dlt/secrets.toml:/app/ingestion/.dlt/secrets.toml:ro

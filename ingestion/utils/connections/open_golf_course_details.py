@@ -25,7 +25,7 @@ class OpenGolfCourseDetailsCall():
         self.headers = {"Authorization": f"Bearer {api_key}"}
 
         self.test = test
-        if test:
+        if self.test:
             if not test_limit or test_limit < 1:
                 self.test_limit = 1
             else:
@@ -61,7 +61,7 @@ class OpenGolfCourseDetailsCall():
                         json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
                     ).hexdigest()
 
-                    if self.existing_primary_keys:
+                    if self.existing_primary_keys and not self.test:
                         if str(_dlt_unique_key_hash) in self.existing_primary_keys:
                             return None
                         self.existing_primary_keys.add(_dlt_unique_key_hash)

@@ -11,7 +11,7 @@ COPY pyproject.toml uv.lock ./
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y build-essential libpq-dev \
-    && uv sync --frozen --no-dev --no-install-project \
+    && uv sync --no-cache --frozen --no-dev --no-install-project \
     && apt-get purge -y --auto-remove build-essential libpq-dev \
     && apt-get install --no-install-recommends -y libpq5 \
     && rm -rf /var/lib/apt/lists/*

@@ -16,13 +16,17 @@ from config import (
 
 def open_golf_course_details_to_gcs(
     states: list[str],
-    api_key: str | None = OPEN_GOLF_KEY
+    api_key: str | None = OPEN_GOLF_KEY,
+    test: bool = False,
 ):
 
     def _get_course_ids(states: list[str]) -> list[str]:
         course_ids = []
         limit = 500
-    
+
+        if test:
+            states = [states[0]]
+
         for state in states:
             offset = 0
 
@@ -45,7 +49,11 @@ def open_golf_course_details_to_gcs(
 
         return course_ids
 
-    pipeline_name = "open_golf_course_details_to_gcs"
+    if test:
+        pipeline_name = "_test_open_golf_course_details_to_gcs"
+    else:
+        pipeline_name = "open_golf_course_details_to_gcs"
+
     table_name = "open_golf_course_details"
 
     bucket_url_base = dlt.config["open_golf_course_details_to_gcs.destination.filesystem"]["bucket_url"]
@@ -56,9 +64,13 @@ def open_golf_course_details_to_gcs(
     call = OpenGolfCourseDetailsCall(
         api_key=api_key,
         existing_primary_keys=existing_primary_keys,
+        test=test,
     )
 
     course_ids = sorted(set(_get_course_ids(states)))
+
+    if test:
+        course_ids = [course_ids[0]]
 
     resources = APIResource(
             object=course_ids,
