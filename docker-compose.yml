@@ -7,16 +7,16 @@ services:
     env_file:
       - .env
     environment:
+      HOME: /home/app
       STATES: "${STATES:-CO MO}"
-    working_dir: /app/ingestion
-    command:
-      - sh
-      - -c
-      - 'set -f; set -- $$STATES; exec python run_course_details.py --states "$$@" --test "$$TEST"'
+    working_dir: /home/app
     volumes:
       - dlt_state:/var/dlt/pipelines
-      - ./ingestion/.dlt/secrets.toml:/app/ingestion/.dlt/secrets.toml:ro
-    restart: "no"
+      - ./ingestion/.dlt/secrets.toml:/home/app/.dlt/secrets.toml:ro
+      - ${HOME}/.config/gcloud:/home/app/.config/gcloud
+    command: ["sleep", "infinity"]
+    stdin_open: true
+    tty: true
 
   transform:
     image: open-golf-data:local
@@ -25,25 +25,14 @@ services:
       dockerfile: Dockerfile
     env_file:
       - .env
-    working_dir: /app/transformation/open_golf_data
-    command:
-      - dbt
-      - build
-      - --project-dir
-      - /app/transformation/open_golf_data
-      - --profiles-dir
-      - /app/transformation/open_golf_data
-      - --target
-      - ${DBT_TARGET:-prod}
     environment:
-      GCS_DATA_MODELS_DEV_PRIVATE_KEY_PATH: /run/secrets/gcs-services-key.json
-      GCS_DATA_MODELS_PROD_PRIVATE_KEY_PATH: /run/secrets/gcs-services-key.json
+      HOME: /home/app
+    working_dir: /home/app
     volumes:
-      - ./gcs-services-key.json:/run/secrets/gcs-services-key.json:ro
-    depends_on:
-      ingestion:
-        condition: service_completed_successfully
-    restart: "no"
+      - ${HOME}/.config/gcloud:/home/app/.config/gcloud
+    command: ["sleep", "infinity"]
+    stdin_open: true
+    tty: true
 
 volumes:
   dlt_state:

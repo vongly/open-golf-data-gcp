@@ -20,13 +20,12 @@ class Pipeline:
         dataset: str,
         pipelines_dir: str = PIPELINES_DIR,
         file_format: str = "parquet",
-        test: bool = False,
         **destination_env,
     ):
 
         self.destination_env = destination_env or {}
 
-        self.pipeline_name = "_test_" + pipeline_name if test else pipeline_name
+        self.pipeline_name = pipeline_name
         self.resources = resources if isinstance(resources, list) else [resources]
         self.file_format = file_format
 

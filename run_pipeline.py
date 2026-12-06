@@ -1,3 +1,4 @@
+
 import argparse
 import os
 import subprocess
@@ -14,7 +15,6 @@ PROJECT_DBT = VENV_BIN_DIR / ("dbt.exe" if os.name == "nt" else "dbt")
 INGESTION_SCRIPTS = {
     script.stem: script for script in INGESTION_DIR.glob("*.py")
 }
-
 
 def split_passthrough_arguments(
     arguments: list[str],
@@ -92,7 +92,17 @@ def main() -> None:
             *forwarded_args,
             *ingestion_args,
         ]
-        subprocess.run(ingestion_command, cwd=INGESTION_DIR, check=True)
+        try:
+            subprocess.run(
+                ingestion_command,
+                cwd=INGESTION_DIR,
+                check=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as error:
+            print(error.stdout or "", file=sys.stdout, flush=True)
+            print(error.stderr or "", file=sys.stderr, flush=True)
+            raise
 
     if args.action in ("dbt", "full"):
         forwarded_dbt_args = [*forwarded_args, *dbt_args] if args.action == "dbt" else dbt_args
@@ -111,7 +121,6 @@ def main() -> None:
             cwd=DBT_PROJECT_DIR,
             check=True,
         )
-
 
 if __name__ == "__main__":
     main()
