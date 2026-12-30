@@ -1,14 +1,9 @@
-import gzip
 import json
 import os
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-# config.py parses POSTGRES_PORT during import, so provide a harmless default
-# for test collection when the developer's environment doesn't define it.
-os.environ.setdefault("POSTGRES_PORT", "5432")
 
 import core.pipeline as pipeline_module
 from core.pipeline import Pipeline
@@ -27,10 +22,10 @@ def make_pipeline(monkeypatch):
 
     def _make_pipeline(**kwargs):
         options = {
-            "resources": "customers",
-            "pipeline_name": "stripe_to_s3",
+            "resources": "open_golf_course_details",
+            "pipeline_name": "open_golf_course_details_to_gcs",
             "destination": "filesystem",
-            "dataset": "stripe",
+            "dataset": "open_golf_course_details_to_gcs",
             "pipelines_dir": "/tmp/test-pipelines",
         }
         options.update(kwargs)
@@ -58,13 +53,13 @@ def test_initialization_creates_dlt_pipeline_and_normalizes_resources(make_pipel
     pipeline, _, pipeline_calls = make_pipeline(resources=resource)
 
     assert pipeline.resources == [resource]
-    assert pipeline.pipeline_name == "stripe_to_s3"
+    assert pipeline.pipeline_name == "open_golf_course_details_to_gcs"
     assert pipeline.file_format == "parquet"
     assert pipeline_calls == [
         {
-            "pipeline_name": "stripe_to_s3",
+            "pipeline_name": "open_golf_course_details_to_gcs",
             "destination": "filesystem",
-            "dataset_name": "stripe",
+            "dataset_name": "open_golf_course_details_to_gcs",
             "pipelines_dir": "/tmp/test-pipelines",
         }
     ]
@@ -85,8 +80,9 @@ def test_initialization_keeps_resource_list_and_configures_destination_env(
 
     assert pipeline.resources == resources
     assert pipeline.file_format == "jsonl"
-    assert pipeline.pipeline_name == "stripe_to_s3"
-    assert os.environ["TEST_PIPELINE_DESTINATION"] == "test-bucket"
+    assert pipeline.pipeline_name == "open_golf_course_details_to_gcs"
+    assert pipeline.destination_env == {"TEST_PIPELINE_DESTINATION": "test-bucket"}
+    assert "TEST_PIPELINE_DESTINATION" not in os.environ
 
 
 def test_run_pipeline_collects_counts_and_sorts_jobs(
@@ -94,24 +90,28 @@ def test_run_pipeline_collects_counts_and_sorts_jobs(
     monkeypatch,
     tmp_path,
 ):
-    parquet_path = tmp_path / "zebra.parquet"
-    jsonl_path = tmp_path / "apple.jsonl.gz"
-    values_path = tmp_path / "banana.insert_values.gz"
-    values_path.write_bytes(gzip.compress(b"(1, 'a'),(2, 'b')"))
-
-    parquet_job = make_job("zebra", parquet_path)
-    jsonl_job = make_job("apple", jsonl_path, state="completed")
-    values_job = make_job("banana", values_path, state="failed")
+    course_details_job = make_job(
+        "open_golf_course_details",
+        tmp_path / "open_golf_course_details.parquet",
+    )
+    climate_job = make_job(
+        "open_golf_course_details__climate__monthly",
+        tmp_path / "open_golf_course_details__climate__monthly.parquet",
+    )
+    holes_job = make_job(
+        "open_golf_course_details__holes_data",
+        tmp_path / "open_golf_course_details__holes_data.parquet",
+        state="failed",
+    )
 
     pipeline, pipeline_client, _ = make_pipeline(
-        resources=["resource-a", "resource-b"],
-        file_format="jsonl",
+        resources=["course-details-resource"],
     )
     pipeline_client.run.return_value.load_packages = [
         SimpleNamespace(
             jobs={
-                "completed_jobs": [parquet_job, jsonl_job],
-                "failed_jobs": [values_job],
+                "completed_jobs": [course_details_job, climate_job],
+                "failed_jobs": [holes_job],
             }
         )
     ]
@@ -124,29 +124,31 @@ def test_run_pipeline_collects_counts_and_sorts_jobs(
     pipeline.run_pipeline()
 
     pipeline_client.run.assert_called_once_with(
-        ["resource-a", "resource-b"],
-        loader_file_format="jsonl",
+        ["course-details-resource"],
+        loader_file_format="parquet",
     )
     assert [job["table"] for job in pipeline.jobs] == [
-        "apple",
-        "banana",
-        "zebra",
+        "open_golf_course_details",
+        "open_golf_course_details__climate__monthly",
+        "open_golf_course_details__holes_data",
     ]
     assert {job["table"]: job["records"] for job in pipeline.jobs} == {
-        "apple": 3,
-        "banana": 2,
-        "zebra": 3,
+        "open_golf_course_details": 3,
+        "open_golf_course_details__climate__monthly": 3,
+        "open_golf_course_details__holes_data": 3,
     }
 
-    apple_job = pipeline.jobs[0]
-    assert apple_job["state"] == "completed"
-    assert apple_job["MB"] == 2.0
-    assert apple_job["seconds_elapsed"] == 1.23
-    assert apple_job["file_id"] == "apple-file"
+    course_details_job = pipeline.jobs[0]
+    assert course_details_job["state"] == "completed"
+    assert course_details_job["MB"] == 2.0
+    assert course_details_job["seconds_elapsed"] == 1.23
+    assert course_details_job["file_id"] == "open_golf_course_details-file"
     assert json.loads(pipeline.jobs_json) == pipeline.jobs
-    assert duckdb_sql.call_count == 2
-    assert "read_parquet" in duckdb_sql.call_args_list[0].args[0]
-    assert "read_json" in duckdb_sql.call_args_list[1].args[0]
+    assert duckdb_sql.call_count == 3
+    assert all(
+        "read_parquet" in sql_call.args[0]
+        for sql_call in duckdb_sql.call_args_list
+    )
 
 
 def test_run_pipeline_handles_packages_without_jobs(make_pipeline):
@@ -163,8 +165,8 @@ def test_run_pipeline_handles_packages_without_jobs(make_pipeline):
 
 def test_print_output_prints_json(capsys, make_pipeline):
     pipeline, _, _ = make_pipeline()
-    pipeline.jobs_json = '[{"table": "customers"}]'
+    pipeline.jobs_json = '[{"table": "open_golf_course_details"}]'
 
     pipeline.print_output()
 
-    assert capsys.readouterr().out == '[{"table": "customers"}]\n'
+    assert capsys.readouterr().out == '[{"table": "open_golf_course_details"}]\n'

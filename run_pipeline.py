@@ -7,13 +7,13 @@ from pathlib import Path
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
-INGESTION_DIR = PROJECT_DIR / "ingestion"
-DBT_PROJECT_DIR = PROJECT_DIR / "transformation" / "open_golf_data"
+INGEST_DIR = PROJECT_DIR / "ingest"
+DBT_PROJECT_DIR = PROJECT_DIR / "transform" / "open_golf_data"
 VENV_BIN_DIR = PROJECT_DIR / ".venv" / ("Scripts" if os.name == "nt" else "bin")
 PROJECT_PYTHON = VENV_BIN_DIR / ("python.exe" if os.name == "nt" else "python")
 PROJECT_DBT = VENV_BIN_DIR / ("dbt.exe" if os.name == "nt" else "dbt")
 INGESTION_SCRIPTS = {
-    script.stem: script for script in INGESTION_DIR.glob("*.py")
+    script.stem: script for script in INGEST_DIR.glob("*.py")
 }
 
 def split_passthrough_arguments(
@@ -92,10 +92,16 @@ def main() -> None:
             *forwarded_args,
             *ingestion_args,
         ]
+        ingestion_env = os.environ.copy()
+        existing_pythonpath = ingestion_env.get("PYTHONPATH")
+        ingestion_env["PYTHONPATH"] = os.pathsep.join(
+            [str(PROJECT_DIR), existing_pythonpath] if existing_pythonpath else [str(PROJECT_DIR)]
+        )
         try:
             subprocess.run(
                 ingestion_command,
-                cwd=INGESTION_DIR,
+                cwd=INGEST_DIR,
+                env=ingestion_env,
                 check=True,
                 text=True,
             )

@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS base
 
 ENV HOME=/home/app \
     UV_PROJECT_ENVIRONMENT=/home/app/.venv \
@@ -42,16 +42,23 @@ RUN useradd --create-home --uid 10001 app \
     && mkdir -p \
         /home/app/.dlt \
         /home/app/.config/gcloud \
-        /home/app/ingestion/.dlt/pipelines \
         /var/dlt/pipelines \
     && chown -R app:app /home/app /var/dlt/pipelines
 
-# Copy application files
+# Copy shared runner
 COPY --chown=app:app run_pipeline.py ./run_pipeline.py
-COPY --chown=app:app ingestion/ ./ingestion/
-COPY --chown=app:app transformation/ ./transformation/
 
 # Run as non-root application user
 USER app
 
 WORKDIR /home/app
+
+FROM base AS ingest
+RUN mkdir -p /home/app/ingest/.dlt/pipelines
+COPY --chown=app:app ingest/ ./ingest/
+
+FROM base AS transform
+COPY --chown=app:app transform/ ./transform/
+
+FROM ingest AS combined
+COPY --chown=app:app transform/ ./transform/

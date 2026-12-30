@@ -2,6 +2,10 @@ Welcome to your new dbt project!
 
 ### Using the starter project
 
+Set `COURSES_SCHEMA`, `MANUAL_UPDATES_SCHEMA`, and `ENRICHMENTS_SCHEMA` to
+the desired model schema names before running dbt. These names are also used
+in the model export paths.
+
 Try running the following commands:
 - dbt run
 - dbt test

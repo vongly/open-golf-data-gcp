@@ -45,5 +45,9 @@ models:
           TO '{{ env_var('GCS_DATA_MODELS_DEV_BUCKET_URL') }}/{{ this.schema }}/{{ this.name }}/{{ this.name }}.parquet'
           (FORMAT PARQUET, OVERWRITE);
         {% endif %}
-    course_details:
-      +schema: courses
+    courses:
+      +schema: "{{ env_var('COURSES_SCHEMA') }}"
+    manual_updates:
+      +schema: "{{ env_var('MANUAL_UPDATES_SCHEMA') }}"
+    enrichments:
+      +schema: "{{ env_var('ENRICHMENTS_SCHEMA') }}"

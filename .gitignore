@@ -64,3 +64,9 @@ logs/
 
 **/.dlt/secrets.toml
 *.json
+
+*.user.yml
+!docker-compose.yml
+
+*.csv
+*.parquet

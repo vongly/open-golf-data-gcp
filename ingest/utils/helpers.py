@@ -1,7 +1,9 @@
 import os
 import json
 
-from config import (
+import pyarrow
+
+from ingest.config import (
     PROJECT_DIRECTORY,
     PIPELINES_DIR,
 )
@@ -38,9 +40,9 @@ def pretty_all_jsons(base_dir=PROJECT_DIRECTORY):
                 except Exception as e:
                     pass
 
-def load_existing_primary_keys(primary_key, endpoint) -> set:
+def query_gcs(query) -> pyarrow.Table | None:
     import duckdb
-    from config import (GCS_ACCESS_KEY, GCS_SECRET_KEY)
+    from ingest.config import (GCS_ACCESS_KEY, GCS_SECRET_KEY)
 
     with duckdb.connect(":memory:") as conn:
         try:
@@ -54,13 +56,9 @@ def load_existing_primary_keys(primary_key, endpoint) -> set:
                 );
             """)
 
-            rows = conn.execute(
-                f"""
-                    SELECT DISTINCT {primary_key}
-                    FROM read_parquet('{endpoint}/*.parquet')
-                """
-            ).fetchall()
-        except:
+            result = conn.sql(query).to_arrow_table()
+        except Exception as e:
+            print(e)
             return None
 
-        return {str(row[0]) for row in rows} or None
+        return result

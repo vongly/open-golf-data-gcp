@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: enrichments_raw
+    schema: "{{ env_var('ENRICHMENTS_SCHEMA') }}"
+    config:
+      meta:
+        external_location: "{{ env_var('GCS_PIPELINE_STAGING_ENDPOINT_URL') }}/{{ env_var('ENRICHMENTS_SCHEMA') }}/{identifier}/*.parquet"
+    tables:
+      - name: scrapers_contacts
+        identifier: scrapers_contacts 

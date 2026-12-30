@@ -5,7 +5,7 @@ from core.pipeline import Pipeline
 from utils.resources.api import APIResource
 
 from utils.connections.open_golf_course_details import OpenGolfCourseDetailsCall
-from utils.helpers import load_existing_primary_keys 
+from utils.helpers import query_gcs 
 
 import dlt
 
@@ -68,13 +68,21 @@ def open_golf_course_details_to_gcs(
     bucket_url_base = dlt.config[f"{PIPELINE_NAME}.destination.filesystem"]["bucket_url"]
     bucket_url = f"{bucket_url_base}/{pipeline_name}/{TABLE_NAME}"
 
-    existing_primary_keys = (
-        load_existing_primary_keys(
-            primary_key="_dlt_unique_key_hash",
-            endpoint=bucket_url,
+    existing_primary_keys_table = (
+        query_gcs(
+            query=f"""
+                SELECT DISTINCT _dlt_unique_key_hash
+                FROM read_parquet('{bucket_url}/*.parquet')
+            """
         )
         if not test else
         None
+    )
+
+    existing_primary_keys = (
+        {str(key) for key in existing_primary_keys_table["_dlt_unique_key_hash"].to_pylist()}
+        if existing_primary_keys_table is not None
+        else None
     )
 
     call = OpenGolfCourseDetailsCall(
