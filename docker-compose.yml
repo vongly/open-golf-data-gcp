@@ -1,9 +1,10 @@
 services:
-  ingestion:
-    image: open-golf-data:local
+  ingest:
+    image: where-the-golf-ingest:local
     build:
       context: .
       dockerfile: Dockerfile
+      target: ingest
     env_file:
       - .env
     environment:
@@ -12,17 +13,18 @@ services:
     working_dir: /home/app
     volumes:
       - dlt_state:/var/dlt/pipelines
-      - ./ingestion/.dlt/secrets.toml:/home/app/.dlt/secrets.toml:ro
+      - ./ingest/.dlt/secrets.toml:/home/app/.dlt/secrets.toml:ro
       - ${HOME}/.config/gcloud:/home/app/.config/gcloud
     command: ["sleep", "infinity"]
     stdin_open: true
     tty: true
 
   transform:
-    image: open-golf-data:local
+    image: where-the-golf-transform:local
     build:
       context: .
       dockerfile: Dockerfile
+      target: transform
     env_file:
       - .env
     environment:

@@ -22,5 +22,7 @@ logs
 *.parquet
 *.py[cod]
 *json
-ingestion/google-cloud-sdk
+ingest/google-cloud-sdk
 **/.dlt/secrets.toml
+*.csv
+*.parquet

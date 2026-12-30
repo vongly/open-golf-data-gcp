@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: manual_updates_raw
+    schema: "{{ env_var('MANUAL_UPDATES_SCHEMA') }}"
+    config:
+      meta:
+        external_location: "{{ env_var('GCS_PIPELINE_STAGING_ENDPOINT_URL') }}/{{ env_var('MANUAL_UPDATES_SCHEMA') }}/{identifier}/*.parquet"
+    tables:
+      - name: manual_updates
+        identifier: manual_updates

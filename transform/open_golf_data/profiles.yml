@@ -4,6 +4,11 @@ open_golf_data:
     dev:
       type: duckdb
       path: ':memory:'
+      module_paths:
+        - .
+        - ./transform/open_golf_data
+      plugins:
+        - module: plugins.contacts
       extensions:
         - parquet
       filesystems:
@@ -12,6 +17,11 @@ open_golf_data:
     prod:
       type: duckdb
       path: ':memory:'
+      module_paths:
+        - .
+        - ./transform/open_golf_data
+      plugins:
+        - module: plugins.contacts
       extensions:
         - parquet
       filesystems:

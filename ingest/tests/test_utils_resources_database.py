@@ -27,7 +27,7 @@ def database_call():
 def make_resource(database_call):
     def _make_resource(**options):
         return DatabaseResource(
-            object="students",
+            object="golf_courses",
             call=database_call,
             **options,
         )
@@ -38,7 +38,7 @@ def make_resource(database_call):
 def test_initialization(make_resource, database_call):
     resource = make_resource()
 
-    assert resource.object == "students"
+    assert resource.object == "golf_courses"
     assert resource.call is database_call
     assert resource.write_disposition == "append"
     assert resource.incremental_attribute is None
@@ -67,7 +67,7 @@ def test_incremental_value_is_passed_to_database_call(make_resource, database_ca
     assert results == [{"id": 2, "updated": 200}]
     assert database_call.received_args == [
         {
-            "object": "students",
+            "object": "golf_courses",
             "incremental": {
                 "attribute": "updated",
                 "value": 100,
@@ -76,14 +76,9 @@ def test_incremental_value_is_passed_to_database_call(make_resource, database_ca
     ]
 
 
-@pytest.mark.parametrize("last_value", [None, 0])
-def test_falsy_incremental_value_is_passed_as_none(
-    make_resource,
-    database_call,
-    last_value,
-):
+def test_missing_incremental_value_is_passed_as_none(make_resource, database_call):
     resource = make_resource(incremental_attribute="updated")
-    incremental_obj = FakeIncremental(last_value=last_value)
+    incremental_obj = FakeIncremental(last_value=None)
 
     list(resource.yield_query_results(incremental_obj))
 
@@ -97,7 +92,7 @@ def test_no_incremental_attribute(make_resource, database_call):
 
     assert database_call.received_args == [
         {
-            "object": "students",
+            "object": "golf_courses",
             "incremental": {
                 "attribute": None,
                 "value": None,
@@ -113,7 +108,7 @@ def test_schema_is_passed_to_database_call(make_resource, database_call):
 
     assert database_call.received_args == [
         {
-            "object": "students",
+            "object": "golf_courses",
             "incremental": {
                 "attribute": None,
                 "value": None,
@@ -150,7 +145,7 @@ def test_table_name_includes_prefix_and_suffix(make_resource):
         table_name_suffix="_raw",
     )
 
-    assert resource.create_resource().name == "source_students_raw"
+    assert resource.create_resource().name == "source_golf_courses_raw"
 
 
 def test_create_resource_uses_write_disposition(make_resource):

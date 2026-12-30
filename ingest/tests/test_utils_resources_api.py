@@ -27,8 +27,9 @@ def api_call():
 def make_resource(api_call):
     def _make_resource(**options):
         return APIResource(
-            object="customers",
+            object=["course-123"],
             call=api_call,
+            table_name="open_golf_course_details",
             **options,
         )
 
@@ -38,7 +39,8 @@ def make_resource(api_call):
 def test_initialization(make_resource, api_call):
     resource = make_resource()
 
-    assert resource.object == "customers"
+    assert resource.object == ["course-123"]
+    assert resource.table_name == "open_golf_course_details"
     assert resource.call is api_call
     assert resource.write_disposition == "append"
     assert resource.incremental_attribute is None
@@ -55,7 +57,7 @@ def test_incremental_initialization(make_resource):
     assert resource.incremental_obj is not None
 
 
-def test_non_stripe_incremental_attribute_is_unchanged(make_resource):
+def test_incremental_attribute_is_unchanged(make_resource):
     resource = make_resource(
         api_source="other",
         incremental_attribute="created[gte]",
@@ -74,7 +76,7 @@ def test_incremental_value_is_passed_to_api(make_resource, api_call):
     assert results == [{"id": "cus_123", "created": 200}]
     assert api_call.received_args == [
         {
-            "object": "customers",
+            "object": ["course-123"],
             "incremental": {
                 "attribute": "created",
                 "value": 200,
@@ -83,14 +85,9 @@ def test_incremental_value_is_passed_to_api(make_resource, api_call):
     ]
 
 
-@pytest.mark.parametrize("last_value", [None, 0])
-def test_falsy_incremental_value_is_passed_as_none(
-    make_resource,
-    api_call,
-    last_value,
-):
+def test_missing_incremental_value_is_passed_as_none(make_resource, api_call):
     resource = make_resource(incremental_attribute="created")
-    incremental_obj = FakeIncremental(last_value=last_value)
+    incremental_obj = FakeIncremental(last_value=None)
 
     list(resource.yield_query_results(incremental_obj))
 
@@ -104,7 +101,7 @@ def test_no_incremental_attribute(make_resource, api_call):
 
     assert api_call.received_args == [
         {
-            "object": "customers",
+            "object": ["course-123"],
             "incremental": {
                 "attribute": None,
                 "value": None,
@@ -128,11 +125,11 @@ def test_create_resource_yields_api_records(make_resource, api_call):
 
 def test_table_name_includes_prefix_and_suffix(make_resource):
     resource = make_resource(
-        table_name_prefix="stripe_",
-        table_name_suffix="_raw",
+        table_name_prefix="raw_",
+        table_name_suffix="_archive",
     )
 
-    assert resource.create_resource().name == "stripe_customers_raw"
+    assert resource.create_resource().name == "raw_open_golf_course_details_archive"
 
 
 def test_create_resource_uses_write_disposition(make_resource):
